@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waste Label Request</title>
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --info: #7c3aed;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    min-height: 100vh;
+    color: var(--text);
+  }
+  .hidden { display: none !important; }
+
+  /* ===== WORKER FORM VIEW ===== */
+  #workerView {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4);
+    width: 100%;
+    max-width: 480px;
+    padding: 32px 28px;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .header { text-align: center; margin-bottom: 24px; }
+  .header .icon {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px; color: white; font-size: 26px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; color: var(--text); }
+  .header p { color: var(--muted); font-size: 14px; margin: 0; }
+  label {
+    display: block; font-size: 13px; font-weight: 600;
+    color: var(--text); margin-bottom: 6px; margin-top: 18px;
+  }
+  select, input[type="text"], textarea {
+    width: 100%; padding: 11px 12px;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 15px; color: var(--text); background: #f8fafc;
+    transition: border-color 0.15s, background 0.15s; font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus {
+    outline: none; border-color: var(--accent); background: white;
+  }
+  .label-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;
+  }
+  .label-option {
+    border: 1.5px solid var(--border); border-radius: 12px; padding: 12px;
+    cursor: pointer; transition: all 0.15s; position: relative; background: #f8fafc;
+  }
+  .label-option:hover { border-color: #cbd5e1; }
+  .label-option.selected { border-color: var(--accent); background: #eff6ff; }
+  .label-option .dot {
+    width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px;
+  }
+  .dot.nonhaz { background: var(--success); }
+  .dot.haz { background: var(--danger); }
+  .dot.universal { background: var(--warning); }
+  .dot.nonid { background: var(--info); }
+  .label-option .name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .label-option .check {
+    position: absolute; top: 10px; right: 10px; width: 18px; height: 18px;
+    border-radius: 5px; border: 1.5px solid #cbd5e1; background: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: white; transition: all 0.15s;
+  }
+  .label-option.selected .check { background: var(--accent); border-color: var(--accent); }
+  .qty-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .qty-row span { font-size: 12px; color: var(--muted); }
+  .qty-row input { width: 70px; padding: 6px 8px; font-size: 14px; }
+  button.submit {
+    width: 100%; margin-top: 26px; padding: 14px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: white; font-size: 15.5px; font-weight: 700; cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.15s; box-shadow: 0 6px 16px rgba(37,99,235,0.3);
+  }
+  button.submit:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(37,99,235,0.4); }
+  button.submit:active { transform: translateY(0); }
+  button.submit:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; transform: none; }
+  .error-msg { color: var(--danger); font-size: 13px; margin-top: 8px; display: none; }
+  .error-msg.show { display: block; }
+  .success-screen { text-align: center; padding: 20px 0; }
+  .success-screen .icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 18px; color: white; font-size: 36px; animation: pop 0.4s ease;
+  }
+  @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.1); } 100% { transform: scale(1); } }
+  .success-screen h2 { font-size: 21px; color: var(--text); margin: 0 0 8px; }
+  .success-screen p { color: var(--muted); font-size: 14px; margin: 0 0 4px; }
+  .summary-box {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin: 18px 0; text-align: left; font-size: 13.5px;
+  }
+  .summary-box .row { display: flex; justify-content: space-between; padding: 4px 0; color: var(--text); }
+  .summary-box .row span:first-child { color: var(--muted); }
+  button.again {
+    width: 100%; padding: 13px; border: 1.5px solid var(--accent); border-radius: 12px;
+    background: white; color: var(--accent); font-size: 15px; font-weight: 600;
+    cursor: pointer; margin-top: 6px; transition: background 0.15s;
+  }
+  button.again:hover { background: #eff6ff; }
+  .footer-note { text-align: center; font-size: 11.5px; color: #94a3b8; margin-top: 18px; }
+  .admin-link {
+    display: block; text-align: center; margin-top: 14px;
+    font-size: 11.5px; color: #cbd5e1; text-decoration: none; cursor: pointer;
+    opacity: 0.7; transition: opacity 0.15s;
+  }
+  .admin-link:hover { opacity: 1; text-decoration: underline; }
+
+  /* ===== ADMIN VIEWS (gate + dashboard) ===== */
+  #adminGateView, #adminDashboardView {
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  .gate-wrap {
+    min-height: 80vh; display: flex; align-items: center; justify-content: center;
+  }
+  .gate-card {
+    background: white; border-radius: 18px; box-shadow: 0 20px 40px -10px rgba(0,0,0,0.3);
+    padding: 36px 30px; max-width: 360px; width: 100%; text-align: center;
+  }
+  .gate-card .icon {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border-radius: 16px; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px; color: white; font-size: 26px;
+  }
+  .gate-card h2 { font-size: 19px; margin: 0 0 6px; }
+  .gate-card p { color: var(--muted); font-size: 13.5px; margin: 0 0 20px; }
+  .gate-card input {
+    width: 100%; padding: 13px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 18px; letter-spacing: 4px; text-align: center; margin-bottom: 12px; font-family: inherit;
+  }
+  .gate-card input:focus { outline: none; border-color: var(--accent); }
+  .gate-card button {
+    width: 100%; padding: 13px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: white; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .gate-error { color: #fca5a5; font-size: 13px; margin-top: 10px; display: none; }
+  .gate-error.show { display: block; }
+  .back-link {
+    display: inline-block; margin-top: 16px; font-size: 13px; color: #cbd5e1;
+    text-decoration: none; cursor: pointer;
+  }
+  .back-link:hover { text-decoration: underline; }
+
+  .dash-wrap { max-width: 880px; margin: 0 auto; }
+  .dash-card-bg { background: #f1f5f9; border-radius: 18px; padding: 24px 16px; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+  }
+  .titleblock h1 { font-size: 22px; margin: 0 0 4px; color: var(--text); }
+  .titleblock p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .topbar-actions { display: flex; gap: 8px; }
+  .refresh-btn, .logout-btn {
+    background: white; border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 9px 16px; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+  .stat-card { background: white; border-radius: 12px; padding: 14px; border: 1px solid var(--border); text-align: center; }
+  .stat-card .num { font-size: 22px; font-weight: 800; color: var(--text); }
+  .stat-card .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn {
+    background: white; border: 1.5px solid var(--border); border-radius: 999px;
+    padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .req-list { display: flex; flex-direction: column; gap: 10px; }
+  .req-card {
+    background: white; border: 1.5px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; transition: all 0.15s;
+  }
+  .req-card.fulfilled { opacity: 0.6; background: #f8fafc; }
+  .check-wrap { flex-shrink: 0; padding-top: 2px; }
+  .check-wrap input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; accent-color: var(--success); }
+  .req-body { flex: 1; min-width: 0; }
+  .req-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .station-name { font-size: 16px; font-weight: 700; color: var(--text); }
+  .req-card.fulfilled .station-name { text-decoration: line-through; }
+  .time-ago { font-size: 12px; color: var(--muted); }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .badge {
+    font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .badge.nonhaz { background: #dcfce7; color: #166534; }
+  .badge.nonhaz .dot { background: var(--success); }
+  .badge.haz { background: #fee2e2; color: #991b1b; }
+  .badge.haz .dot { background: var(--danger); }
+  .badge.universal { background: #fef3c7; color: #92400e; }
+  .badge.universal .dot { background: var(--warning); }
+  .badge.nonid { background: #ede9fe; color: #5b21b6; }
+  .badge.nonid .dot { background: var(--info); }
+  .notes { font-size: 13px; color: var(--muted); margin-top: 6px; font-style: italic; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+  .loading { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 14px; }
+  .dash-footer-note { text-align: center; font-size: 11.5px; color: #94a3b8; margin-top: 24px; }
+  @media (max-width: 520px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<!-- ===================== WORKER FORM VIEW ===================== -->
+<div id="workerView">
+  <div class="card">
+
+    <div id="formScreen">
+      <div class="header">
+        <div class="icon">🏷️</div>
+        <h1>Request More Waste Labels</h1>
+        <p>Let us know which station and labels you need</p>
+      </div>
+
+      <form id="requestForm">
+        <label for="station">Work Center / Station</label>
+        <select id="station" required>
+          <option value="" disabled selected>Select a station…</option>
+          <option value="SMO 1">SMO 1</option>
+          <option value="SMO 2">SMO 2</option>
+          <option value="XKV 1">XKV 1</option>
+          <option value="XKV 2">XKV 2</option>
+          <option value="Machine 6">Machine 6</option>
+          <option value="Machine 7">Machine 7</option>
+          <option value="Machine 8">Machine 8</option>
+          <option value="Other">Other (specify below)</option>
+        </select>
+
+        <div id="otherStationWrap" class="hidden">
+          <label for="otherStation">Specify Station</label>
+          <input type="text" id="otherStation" placeholder="Enter station name">
+        </div>
+
+        <label>Label Type(s) Needed</label>
+        <div class="label-grid" id="labelGrid">
+          <div class="label-option" data-type="Non-hazardous">
+            <div class="check">✓</div>
+            <div class="name"><span class="dot nonhaz"></span>Non-hazardous</div>
+            <div class="qty-row hidden">
+              <span>Qty:</span><input type="text" inputmode="numeric" class="qty-input" data-for="Non-hazardous" placeholder="e.g. 10">
+            </div>
+          </div>
+          <div class="label-option" data-type="Hazardous">
+            <div class="check">✓</div>
+            <div class="name"><span class="dot haz"></span>Hazardous</div>
+            <div class="qty-row hidden">
+              <span>Qty:</span><input type="text" inputmode="numeric" class="qty-input" data-for="Hazardous" placeholder="e.g. 10">
+            </div>
+          </div>
+          <div class="label-option" data-type="Universal Waste">
+            <div class="check">✓</div>
+            <div class="name"><span class="dot universal"></span>Universal Waste</div>
+            <div class="qty-row hidden">
+              <span>Qty:</span><input type="text" inputmode="numeric" class="qty-input" data-for="Universal Waste" placeholder="e.g. 10">
+            </div>
+          </div>
+          <div class="label-option" data-type="Non-identified">
+            <div class="check">✓</div>
+            <div class="name"><span class="dot nonid"></span>Non-identified</div>
+            <div class="qty-row hidden">
+              <span>Qty:</span><input type="text" inputmode="numeric" class="qty-input" data-for="Non-identified" placeholder="e.g. 10">
+            </div>
+          </div>
+        </div>
+        <div class="error-msg" id="typeError">Please select at least one label type.</div>
+
+        <label for="notes">Additional Notes (optional)</label>
+        <textarea id="notes" rows="2" placeholder="Anything else we should know?"></textarea>
+
+        <div class="error-msg" id="stationError">Please select or enter a station.</div>
+
+        <button type="submit" class="submit" id="submitBtn">Submit Request</button>
+      </form>
+      <div class="footer-note">Your request will be sent to the EHS/Supply team.</div>
+      <a class="admin-link" id="goAdminLink">Admin</a>
+    </div>
+
+    <div id="successScreen" class="success-screen hidden">
+      <div class="icon">✓</div>
+      <h2>Request Submitted!</h2>
+      <p>Thanks — your label request has been received.</p>
+      <div class="summary-box" id="summaryBox"></div>
+      <button class="again" id="againBtn">Submit Another Request</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== ADMIN PASSWORD GATE ===================== -->
+<div id="adminGateView" class="hidden">
+  <div class="gate-wrap">
+    <div class="gate-card">
+      <div class="icon">🔒</div>
+      <h2>Admin Access</h2>
+      <p>Enter the password to view the dashboard</p>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="10" placeholder="••••">
+      <button id="pinSubmit">Unlock</button>
+      <div class="gate-error" id="pinError">Incorrect password. Try again.</div>
+      <br>
+      <a class="back-link" id="backFromGate">← Back to label request form</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ADMIN DASHBOARD ===================== -->
+<div id="adminDashboardView" class="hidden">
+  <div class="dash-wrap dash-card-bg">
+    <div class="topbar">
+      <div class="titleblock">
+        <h1>📋 Label Request Dashboard</h1>
+        <p>Requests auto-expire after 14 days</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="refresh-btn" id="refreshBtn">↻ Refresh</button>
+        <button class="logout-btn" id="logoutBtn">Log Out</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="num" id="statTotal">–</div><div class="lbl">Total</div></div>
+      <div class="stat-card"><div class="num" id="statPending">–</div><div class="lbl">Pending</div></div>
+      <div class="stat-card"><div class="num" id="statFulfilled">–</div><div class="lbl">Fulfilled</div></div>
+      <div class="stat-card"><div class="num" id="statToday">–</div><div class="lbl">Today</div></div>
+    </div>
+
+    <div class="filter-row">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="pending">Pending</button>
+      <button class="filter-btn" data-filter="fulfilled">Fulfilled</button>
+    </div>
+
+    <div id="content">
+      <div class="loading">Loading requests…</div>
+    </div>
+
+    <div class="dash-footer-note">Requests older than 14 days are automatically removed on dashboard load.</div>
+  </div>
+</div>
+
+<script>
+  /* ============ VIEW SWITCHING ============ */
+  const workerView = document.getElementById('workerView');
+  const adminGateView = document.getElementById('adminGateView');
+  const adminDashboardView = document.getElementById('adminDashboardView');
+
+  function showWorkerView() {
+    workerView.classList.remove('hidden');
+    adminGateView.classList.add('hidden');
+    adminDashboardView.classList.add('hidden');
+  }
+  function showGateView() {
+    workerView.classList.add('hidden');
+    adminGateView.classList.remove('hidden');
+    adminDashboardView.classList.add('hidden');
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinError').classList.remove('show');
+    setTimeout(() => document.getElementById('pinInput').focus(), 50);
+  }
+  function showDashboardView() {
+    workerView.classList.add('hidden');
+    adminGateView.classList.add('hidden');
+    adminDashboardView.classList.remove('hidden');
+    loadRequests();
+  }
+
+  document.getElementById('goAdminLink').addEventListener('click', showGateView);
+  document.getElementById('backFromGate').addEventListener('click', showWorkerView);
+  document.getElementById('logoutBtn').addEventListener('click', showWorkerView);
+
+  /* ============ ADMIN PASSWORD ============ */
+  const ADMIN_PASSWORD = '2706';
+  const pinInput = document.getElementById('pinInput');
+  const pinSubmit = document.getElementById('pinSubmit');
+  const pinError = document.getElementById('pinError');
+
+  function attemptUnlock() {
+    if (pinInput.value === ADMIN_PASSWORD) {
+      showDashboardView();
+    } else {
+      pinError.classList.add('show');
+      pinInput.value = '';
+      pinInput.focus();
+    }
+  }
+  pinSubmit.addEventListener('click', attemptUnlock);
+  pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') attemptUnlock(); });
+
+  /* ============ WORKER FORM LOGIC ============ */
+  const stationSelect = document.getElementById('station');
+  const otherWrap = document.getElementById('otherStationWrap');
+  const otherInput = document.getElementById('otherStation');
+  const labelGrid = document.getElementById('labelGrid');
+  const form = document.getElementById('requestForm');
+  const formScreen = document.getElementById('formScreen');
+  const successScreen = document.getElementById('successScreen');
+  const summaryBox = document.getElementById('summaryBox');
+  const againBtn = document.getElementById('againBtn');
+  const stationError = document.getElementById('stationError');
+  const typeError = document.getElementById('typeError');
+  const submitBtn = document.getElementById('submitBtn');
+
+  let selectedTypes = new Set();
+
+  stationSelect.addEventListener('change', () => {
+    otherWrap.classList.toggle('hidden', stationSelect.value !== 'Other');
+  });
+
+  labelGrid.querySelectorAll('.label-option').forEach(opt => {
+    opt.addEventListener('click', (e) => {
+      if (e.target.classList.contains('qty-input')) return;
+      const type = opt.dataset.type;
+      const qtyRow = opt.querySelector('.qty-row');
+      if (selectedTypes.has(type)) {
+        selectedTypes.delete(type);
+        opt.classList.remove('selected');
+        qtyRow.classList.add('hidden');
+      } else {
+        selectedTypes.add(type);
+        opt.classList.add('selected');
+        qtyRow.classList.remove('hidden');
+      }
+      typeError.classList.remove('show');
+    });
+  });
+
+  function genId() {
+    return 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    stationError.classList.remove('show');
+    typeError.classList.remove('show');
+
+    let station = stationSelect.value;
+    if (!station) {
+      stationError.textContent = 'Please select or enter a station.';
+      stationError.classList.add('show');
+      return;
+    }
+    if (station === 'Other') {
+      const customVal = otherInput.value.trim();
+      if (!customVal) {
+        stationError.textContent = 'Please specify the station name.';
+        stationError.classList.add('show');
+        return;
+      }
+      station = customVal;
+    }
+
+    if (selectedTypes.size === 0) {
+      typeError.classList.add('show');
+      return;
+    }
+
+    const types = Array.from(selectedTypes).map(t => {
+      const qtyInput = labelGrid.querySelector(`.qty-input[data-for="${t}"]`);
+      const qty = qtyInput.value.trim();
+      return { type: t, quantity: qty || 'Not specified' };
+    });
+
+    const notes = document.getElementById('notes').value.trim();
+
+    const requestData = {
+      id: genId(),
+      station,
+      types,
+      notes,
+      fulfilled: false,
+      submittedAt: new Date().toISOString()
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting…';
+
+    try {
+      await window.storage.set(`request:${requestData.id}`, JSON.stringify(requestData), true);
+    } catch (err) {
+      console.error('Storage error:', err);
+    }
+
+    summaryBox.innerHTML = `
+      <div class="row"><span>Station:</span><span><strong>${escapeHtml(station)}</strong></span></div>
+      <div class="row"><span>Labels:</span><span><strong>${types.map(t => escapeHtml(t.type) + (t.quantity !== 'Not specified' ? ' (' + escapeHtml(t.quantity) + ')' : '')).join(', ')}</strong></span></div>
+      ${notes ? `<div class="row"><span>Notes:</span><span>${escapeHtml(notes)}</span></div>` : ''}
+    `;
+
+    formScreen.classList.add('hidden');
+    successScreen.classList.remove('hidden');
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Submit Request';
+  });
+
+  function resetForm() {
+    form.reset();
+    selectedTypes.clear();
+    labelGrid.querySelectorAll('.label-option').forEach(opt => {
+      opt.classList.remove('selected');
+      opt.querySelector('.qty-row').classList.add('hidden');
+      opt.querySelector('.qty-input').value = '';
+    });
+    otherWrap.classList.add('hidden');
+    stationError.classList.remove('show');
+    typeError.classList.remove('show');
+    successScreen.classList.add('hidden');
+    formScreen.classList.remove('hidden');
+  }
+  againBtn.addEventListener('click', resetForm);
+
+  /* ============ ADMIN DASHBOARD LOGIC ============ */
+  const EXPIRY_MS = 14 * 24 * 60 * 60 * 1000; // 2 weeks
+  let allRequests = [];
+  let currentFilter = 'all';
+  const contentEl = document.getElementById('content');
+  const refreshBtn = document.getElementById('refreshBtn');
+
+  function timeAgo(iso) {
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins + 'm ago';
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + 'h ago';
+    const days = Math.floor(hrs / 24);
+    return days + 'd ago';
+  }
+
+  function badgeClass(type) {
+    if (type === 'Non-hazardous') return 'nonhaz';
+    if (type === 'Hazardous') return 'haz';
+    if (type === 'Universal Waste') return 'universal';
+    return 'nonid';
+  }
+
+  async function loadRequests() {
+    contentEl.innerHTML = '<div class="loading">Loading requests…</div>';
+    try {
+      const listResult = await window.storage.list('request:', true);
+      const keys = listResult && listResult.keys ? listResult.keys : [];
+
+      const fetched = [];
+      const expiredKeys = [];
+
+      for (const key of keys) {
+        try {
+          const res = await window.storage.get(key, true);
+          if (!res || !res.value) continue;
+          const data = JSON.parse(res.value);
+          const age = Date.now() - new Date(data.submittedAt).getTime();
+          if (age > EXPIRY_MS) {
+            expiredKeys.push(key);
+          } else {
+            fetched.push(data);
+          }
+        } catch (e) {
+          console.error('Failed to load', key, e);
+        }
+      }
+
+      for (const key of expiredKeys) {
+        try { await window.storage.delete(key, true); } catch (e) { console.error('Delete failed', key, e); }
+      }
+
+      fetched.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+      allRequests = fetched;
+      renderAll();
+    } catch (err) {
+      console.error('Load error:', err);
+      contentEl.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Could not load requests. Try refreshing.</p></div>';
+    }
+  }
+
+  function renderStats() {
+    const total = allRequests.length;
+    const fulfilled = allRequests.filter(r => r.fulfilled).length;
+    const pending = total - fulfilled;
+    const todayStr = new Date().toDateString();
+    const today = allRequests.filter(r => new Date(r.submittedAt).toDateString() === todayStr).length;
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('statFulfilled').textContent = fulfilled;
+    document.getElementById('statToday').textContent = today;
+  }
+
+  function renderList() {
+    let filtered = allRequests;
+    if (currentFilter === 'pending') filtered = allRequests.filter(r => !r.fulfilled);
+    if (currentFilter === 'fulfilled') filtered = allRequests.filter(r => r.fulfilled);
+
+    if (filtered.length === 0) {
+      contentEl.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>No ${currentFilter === 'all' ? '' : currentFilter} requests right now.</p></div>`;
+      return;
+    }
+
+    contentEl.innerHTML = `<div class="req-list">${filtered.map(r => `
+      <div class="req-card ${r.fulfilled ? 'fulfilled' : ''}" data-id="${escapeHtml(r.id)}">
+        <div class="check-wrap">
+          <input type="checkbox" ${r.fulfilled ? 'checked' : ''} class="fulfill-check" data-id="${escapeHtml(r.id)}">
+        </div>
+        <div class="req-body">
+          <div class="req-top">
+            <span class="station-name">${escapeHtml(r.station)}</span>
+            <span class="time-ago">${timeAgo(r.submittedAt)}</span>
+          </div>
+          <div class="badge-row">
+            ${r.types.map(t => `
+              <span class="badge ${badgeClass(t.type)}">
+                <span class="dot"></span>${escapeHtml(t.type)}${t.quantity && t.quantity !== 'Not specified' ? ' · ' + escapeHtml(t.quantity) : ''}
+              </span>
+            `).join('')}
+          </div>
+          ${r.notes ? `<div class="notes">"${escapeHtml(r.notes)}"</div>` : ''}
+        </div>
+      </div>
+    `).join('')}</div>`;
+
+    document.querySelectorAll('.fulfill-check').forEach(cb => {
+      cb.addEventListener('change', async (e) => {
+        const id = e.target.dataset.id;
+        const req = allRequests.find(r => r.id === id);
+        if (!req) return;
+        req.fulfilled = e.target.checked;
+        try {
+          await window.storage.set(`request:${id}`, JSON.stringify(req), true);
+        } catch (err) {
+          console.error('Update failed:', err);
+        }
+        renderStats();
+        renderList();
+      });
+    });
+  }
+
+  function renderAll() {
+    renderStats();
+    renderList();
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      renderList();
+    });
+  });
+
+  refreshBtn.addEventListener('click', loadRequests);
+</script>
+</body>
+</html>
